@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c8cff"/><stop offset="1" stop-color="#2dd4bf"/></linearGradient>
+    <radialGradient id="glow" cx="0.25" cy="0.5" r="0.6"><stop offset="0" stop-color="#7c8cff" stop-opacity=".35"/><stop offset="1" stop-color="#0b1020" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="1280" height="640" fill="#0b1020"/>
+  <rect width="1280" height="640" fill="url(#glow)"/>
+  <g transform="translate(120 160)">
+    <rect width="320" height="320" rx="80" fill="url(#g)"/>
+    <path d="M90 90h50v50H90zM180 90h50v50h-50zM90 180h50v50H90zM180 180h50v50h-50z" fill="#0b1020" opacity=".85"/>
+  </g>
+  <text x="520" y="300" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="110" font-weight="700" fill="#ffffff">kube-vm</text>
+  <text x="524" y="370" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="34" fill="#c7cdf5">Lightweight KVM virtual machines</text>
+  <text x="524" y="418" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="34" fill="#c7cdf5">for Linux, built in Go</text>
+  <rect x="524" y="456" width="300" height="6" rx="3" fill="url(#g)"/>
+</svg>

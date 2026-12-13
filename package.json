@@ -1,0 +1,13 @@
+{
+  "name": "kube-vm-docs",
+  "private": true,
+  "type": "module",
+  "description": "kube-vm documentation and the kube-vm.io website",
+  "scripts": {
+    "build": "node site/build.mjs",
+    "serve": "node site/build.mjs && python3 -m http.server -d _site 8000"
+  },
+  "devDependencies": {
+    "marked": "^15.0.0"
+  }
+}

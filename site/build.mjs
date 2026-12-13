@@ -83,8 +83,8 @@ function searchSections(src, page, file) {
       if (n) id += "-" + n;
       cur = { title: text, page, url: h[1].length === 1 ? `${file}.html` : `${file}.html#${id}`, text: "", level: h[1].length };
       out.push(cur);
-    } else if (cur && !line.startsWith("<!--")) {
-      cur.text += " " + line.replace(/[`*_>|#\[\]]/g, " ").replace(/\(([^)]*\.(md|html)[^)]*)\)/g, " ");
+    } else if (cur && !line.startsWith("<!--") && !/^\s*\|?[\s:|-]+\|?\s*$/.test(line) && !/^```/.test(line)) {
+      cur.text += " " + line.replace(/^\s*(?:[-*]|\d+\.)\s+/, "").replace(/\]\([^)]*\)/g, "]").replace(/[`*_>|#\[\]]/g, " ");
     }
   }
   out.forEach((s) => (s.text = s.text.replace(/\s+/g, " ").trim().slice(0, 1500)));

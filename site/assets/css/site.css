@@ -209,7 +209,7 @@ a.card:hover { transform: translateY(-2px); border-color: var(--accent); box-sha
 .kvd-node.bad rect { stroke: #ef4444; fill: color-mix(in srgb, #ef4444 12%, var(--bg-elev)); }
 .kvd-node.good rect { stroke: #10b981; fill: color-mix(in srgb, #10b981 12%, var(--bg-elev)); }
 .kvd-edge path { fill: none; stroke: var(--border); stroke-width: 2; transition: stroke .3s; }
-.kvd-edge text { fill: var(--muted); font-size: 11px; font-family: var(--mono); }
+.kvd-edge text { fill: var(--muted); font-size: 11px; font-family: var(--mono); paint-order: stroke; stroke: var(--bg-elev); stroke-width: 4px; stroke-linejoin: round; }
 .kvd-edge.on path { stroke: var(--accent-2); stroke-width: 2.5; stroke-dasharray: 7 6; animation: kvd-dash 1s linear infinite; }
 .kvd-edge.on text { fill: var(--accent-2); font-weight: 600; }
 .kvd-edge.bad path { stroke: #ef4444; }

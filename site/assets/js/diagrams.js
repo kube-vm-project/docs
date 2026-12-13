@@ -33,13 +33,22 @@
     return [c[0] + dx * s, c[1] + dy * s];
   }
   function edgeGeometry(a, b, curve) {
-    var ca = centre(a), cb = centre(b);
-    var p1 = clip(a, cb[0], cb[1], 2), p2 = clip(b, ca[0], ca[1], 6);
-    if (!curve) return { d: "M" + p1 + " L" + p2, mid: [(p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2] };
-    var mx = (p1[0] + p2[0]) / 2, my = (p1[1] + p2[1]) / 2;
-    var dx = p2[0] - p1[0], dy = p2[1] - p1[1], len = Math.hypot(dx, dy) || 1;
-    var cx = mx - (dy / len) * curve, cy = my + (dx / len) * curve;
-    return { d: "M" + p1 + " Q" + cx + "," + cy + " " + p2, mid: [(mx + cx) / 2, (my + cy) / 2] };
+    var ca = centre(a), cb = centre(b), p1, p2, mid, d;
+    if (!curve) {
+      p1 = clip(a, cb[0], cb[1], 2); p2 = clip(b, ca[0], ca[1], 6);
+      mid = [(p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2];
+      d = "M" + p1 + " L" + p2;
+    } else {
+      // Bend away from the straight line, leaving each box towards the bend.
+      var mx = (ca[0] + cb[0]) / 2, my = (ca[1] + cb[1]) / 2;
+      var dx = cb[0] - ca[0], dy = cb[1] - ca[1], len = Math.hypot(dx, dy) || 1;
+      var c = [mx - (dy / len) * curve, my + (dx / len) * curve];
+      p1 = clip(a, c[0], c[1], 2); p2 = clip(b, c[0], c[1], 6);
+      mid = [(p1[0] + 2 * c[0] + p2[0]) / 4, (p1[1] + 2 * c[1] + p2[1]) / 4];
+      d = "M" + p1 + " Q" + c + " " + p2;
+    }
+    var vertical = Math.abs(p2[1] - p1[1]) > Math.abs(p2[0] - p1[0]);
+    return { d: d, mid: mid, vertical: vertical };
   }
 
   /* ---------- flow diagram ---------- */
@@ -85,7 +94,9 @@
       var p = svg("path", { d: geo.d, "marker-end": "url(#" + mk + ")" }, g);
       if (e.both) p.setAttribute("marker-start", "url(#" + mk + ")");
       if (e.label) {
-        var t = svg("text", { x: geo.mid[0], y: geo.mid[1] - 6, "text-anchor": "middle" }, g);
+        var t = geo.vertical
+          ? svg("text", { x: geo.mid[0] + 8, y: geo.mid[1] + 4, "text-anchor": "start" }, g)
+          : svg("text", { x: geo.mid[0], y: geo.mid[1] - 7, "text-anchor": "middle" }, g);
         t.textContent = e.label;
       }
       edges[e.id] = { spec: e, g: g, path: p };
@@ -390,20 +401,20 @@
 
   var specs = {
     architecture: {
-      title: "How the pieces fit together", w: 820, h: 420,
-      zones: [{ x: 210, y: 10, w: 600, h: 400, label: "Linux host" }, { x: 540, y: 120, w: 255, h: 140, label: "" }],
+      title: "How the pieces fit together", w: 820, h: 450,
+      zones: [{ x: 210, y: 10, w: 600, h: 430, label: "Linux host" }],
       nodes: [
-        N("cli", 10, 60, 170, 56, "kubevmctl", "command line", "The CLI talks to the daemon over /run/kube-vm/control.sock."),
-        N("web", 10, 200, 170, 56, "Your browser", "web UI", "The web UI and REST API are served at https://127.0.0.1:9090."),
+        N("cli", 10, 80, 150, 56, "kubevmctl", "command line", "The CLI talks to the daemon over /run/kube-vm/control.sock."),
+        N("web", 10, 200, 150, 56, "Your browser", "web UI", "The web UI and REST API are served at https://127.0.0.1:9090."),
         N("daemon", 240, 120, 200, 66, "kube-vm daemon", "control.sock \u00B7 :9090", "kube-vm.service. Starts, stops, pauses and checkpoints VMs, and serves the web UI and API."),
-        N("builder", 240, 300, 200, 60, "kube-vm-builder", ":9091 \u00B7 Docker", "kube-vm-builder.service. Turns Docker images into signed ext4 base disks."),
-        N("disks", 560, 330, 220, 56, "Disks", "/var/lib/kube-vm", "Base disks are shared and read-only; each VM writes to its own overlay."),
-        N("kvm", 560, 40, 220, 56, "KVM", "/dev/kvm", "The Linux kernel's hypervisor. Runs guest code on the real CPU."),
+        N("builder", 240, 260, 200, 60, "kube-vm-builder", ":9091 \u00B7 Docker", "kube-vm-builder.service. Turns Docker images into signed ext4 base disks."),
+        N("disks", 240, 366, 200, 56, "Disks", "/var/lib/kube-vm", "Base disks are shared and read-only; each VM writes to its own overlay."),
+        N("kvm", 560, 36, 220, 56, "KVM", "/dev/kvm", "The Linux kernel's hypervisor. Runs guest code on the real CPU."),
         N("vm", 560, 150, 220, 90, "Guest VM", "vCPUs \u00B7 RAM \u00B7 virtio", "Each VM runs inside the daemon, with virtio disk, network, console and vsock devices."),
-        N("sw", 240, 210, 200, 56, "kube-vm-switch", "eBPF \u00B7 optional", "An optional layer-2 switch that puts VMs directly on your LAN.")
+        N("sw", 560, 330, 220, 56, "kube-vm-switch", "eBPF \u00B7 optional", "An optional layer-2 switch that puts VMs directly on your LAN.")
       ],
       edges: [
-        E("e1", "cli", "daemon", "unix socket"),
+        E("e1", "cli", "daemon", "socket"),
         E("e2", "web", "daemon", "HTTPS"),
         E("e3", "daemon", "kvm", "ioctl"),
         E("e4", "kvm", "vm", "runs"),
@@ -411,7 +422,7 @@
         E("e6", "daemon", "builder", "build"),
         E("e7", "builder", "disks", "base disks"),
         E("e8", "disks", "vm", "/dev/vda"),
-        E("e9", "vm", "sw", "TAP", 20)
+        E("e9", "vm", "sw", "TAP")
       ],
       steps: [
         S("You ask for a VM", "You use kubevmctl or the web UI. Both talk to the same kube-vm daemon.", ["cli", "web", "daemon"], ["e1", "e2"]),
@@ -434,12 +445,11 @@
         N("guest", 220, 200, 180, 60, "7. Guest assets", "kernel \u00B7 initramfs", "Installs the guest kernel and initramfs under /var/lib/kube-vm."),
         N("start", 10, 200, 180, 60, "8. Start", "kube-vm.target", "Enables and starts kube-vm.target (skipped with --no-start). Writes a receipt for later upgrades.")
       ],
-      edges: [E("a", "check", "dl"), E("b", "dl", "verify"), E("c", "verify", "ver"), E("d", "ver", "files"), E("e", "files", "conf"), E("f", "conf", "guest"), E("g", "guest", "start"),
-        E("x", "verify", "check", "mismatch \u2192 stop", 40)],
+      edges: [E("a", "check", "dl"), E("b", "dl", "verify"), E("c", "verify", "ver"), E("d", "ver", "files"), E("e", "files", "conf"), E("f", "conf", "guest"), E("g", "guest", "start")],
       steps: [
         S("Check the host", "Hard requirements stop the script; missing KVM, Docker or an old kernel only cause warnings.", ["check"], []),
         S("Download the bundle", "One tarball holds every program, unit file and guest asset.", ["check", "dl"], ["a"]),
-        S("Verify checksums", "If any checksum fails, the script stops before changing anything.", ["dl", "verify"], ["b"], { bad: [] }),
+        S("Verify checksums", "If any checksum fails, the script stops before changing anything.", ["dl", "verify"], ["b"]),
         S("Check versions", "Upgrades are no-ops if you are current. Downgrades need --force.", ["verify", "ver"], ["c"]),
         S("Install the files", "Programs go to /usr/local/bin and units to /etc/systemd/system. Each file is replaced atomically.", ["ver", "files"], ["d"]),
         S("Create a configuration", "An existing configuration is never replaced, so upgrades keep your tokens and certificate.", ["files", "conf"], ["e"]),
@@ -452,14 +462,14 @@
       title: "Booting a VM without firmware", w: 820, h: 300,
       zones: [{ x: 230, y: 10, w: 580, h: 280, label: "Guest" }],
       nodes: [
-        N("daemon", 10, 110, 190, 70, "kube-vm daemon", "acts as bootloader", "kube-vm loads the kernel itself. There is no BIOS, UEFI or GRUB."),
-        N("mem", 260, 40, 250, 60, "Guest memory", "zero page \u00B7 cmdline \u00B7 kernel", "GDT at 0x1000, page tables, zero page at 0x10000, command line at 0x20000, kernel at 1 MiB, initrd at the top of low RAM."),
-        N("cpu", 260, 190, 250, 60, "vCPU", "64-bit long mode", "Starts directly in long mode with RIP = 0x100000 + 0x200 and RSI pointing at the zero page."),
+        N("daemon", 10, 110, 170, 70, "kube-vm daemon", "acts as bootloader", "kube-vm loads the kernel itself. There is no BIOS, UEFI or GRUB."),
+        N("mem", 260, 190, 250, 60, "Guest memory", "zero page \u00B7 cmdline \u00B7 kernel", "GDT at 0x1000, page tables, zero page at 0x10000, command line at 0x20000, kernel at 1 MiB, initrd at the top of low RAM."),
+        N("cpu", 260, 40, 250, 60, "vCPU", "64-bit long mode", "Starts directly in long mode with RIP = 0x100000 + 0x200 and RSI pointing at the zero page."),
         N("kernel", 560, 40, 230, 60, "Linux kernel", "reads zero page", "Finds RAM from the E820 map and devices from virtio_mmio.device= entries."),
         N("init", 560, 120, 230, 60, "kube-vm-init", "/init in initramfs", "Fetches guest config, mounts the root disk, grows it and starts optional services."),
         N("app", 560, 200, 230, 60, "Your entrypoint", "e.g. /sbin/init", "Runs chrooted into the root disk, in its own PID and mount namespaces.")
       ],
-      edges: [E("a", "daemon", "mem", "load"), E("b", "daemon", "cpu", "set registers"), E("c", "cpu", "kernel", "jump", 0), E("d", "kernel", "init", "unpack initrd"), E("e", "init", "app", "hand over")],
+      edges: [E("a", "daemon", "mem", "load"), E("b", "daemon", "cpu", "registers"), E("c", "cpu", "kernel", "jump"), E("d", "kernel", "init", "unpack initrd"), E("e", "init", "app", "hand over")],
       steps: [
         S("Lay out memory", "The daemon copies the kernel, initrd, command line and boot parameters into guest RAM.", ["daemon", "mem"], ["a"]),
         S("Prepare the vCPU", "Page tables map the first 1 GiB, and the vCPU is put straight into 64-bit mode.", ["daemon", "cpu"], ["b"]),
@@ -473,14 +483,14 @@
       title: "A virtio disk read", w: 820, h: 300,
       zones: [{ x: 10, y: 10, w: 380, h: 280, label: "Guest" }, { x: 430, y: 10, w: 380, h: 280, label: "Host (kube-vm)" }],
       nodes: [
-        N("drv", 40, 50, 160, 56, "Guest driver", "virtio-blk"),
+        N("drv", 40, 210, 160, 56, "Guest driver", "virtio-blk"),
         N("ring", 220, 130, 150, 60, "Virtqueue", "packed ring", "Shared memory holding descriptors: which sector, and where to put the data."),
-        N("bell", 40, 210, 160, 56, "Notify register", "MMIO write"),
+        N("bell", 40, 40, 160, 56, "Notify register", "MMIO write"),
         N("dev", 460, 130, 160, 60, "Block device", "in the daemon"),
         N("file", 640, 50, 150, 56, "Disk file", "base + overlay"),
         N("irq", 640, 210, 150, 56, "Interrupt", "IRQ 5+")
       ],
-      edges: [E("a", "drv", "ring", "descriptor"), E("b", "drv", "bell"), E("c", "bell", "dev", "KVM exit", 30), E("d", "ring", "dev", "read desc"), E("f", "dev", "file", "pread"), E("g", "dev", "irq"), E("h", "irq", "drv", "used", 60)],
+      edges: [E("a", "drv", "ring"), E("b", "drv", "bell"), E("c", "bell", "dev", "KVM exit"), E("d", "ring", "dev", "read desc"), E("f", "dev", "file", "pread"), E("g", "dev", "irq"), E("h", "irq", "drv", "used")],
       steps: [
         S("Describe the request", "The driver writes a descriptor into the shared virtqueue.", ["drv", "ring"], ["a"]),
         S("Ring the doorbell", "Writing the notify register causes a KVM exit into kube-vm.", ["drv", "bell", "dev"], ["b", "c"]),
@@ -494,12 +504,12 @@
       title: "NAT networking", w: 820, h: 260,
       zones: [{ x: 10, y: 10, w: 200, h: 240, label: "Guest" }, { x: 240, y: 10, w: 400, h: 240, label: "Host" }],
       nodes: [
-        N("guest", 30, 100, 160, 60, "eth0", ".2 of a /30", "For example 10.249.12.6 with netmask 255.255.255.252."),
-        N("tap", 260, 100, 160, 60, "TAP kvn\u2026", "gateway .1", "A TAP named kvn plus 12 random hex characters. Its name changes on every start."),
-        N("ipt", 460, 100, 160, 60, "iptables", "MASQUERADE", "Rules tagged kube-vm:nat:<tap> forward traffic and rewrite the source address."),
-        N("net", 670, 100, 140, 60, "Internet", "via host NIC")
+        N("guest", 30, 100, 150, 60, "eth0", ".2 of a /30", "For example 10.249.12.6 with netmask 255.255.255.252."),
+        N("tap", 260, 100, 140, 60, "TAP kvn\u2026", "gateway .1", "A TAP named kvn plus 12 random hex characters. Its name changes on every start."),
+        N("ipt", 480, 100, 140, 60, "iptables", "MASQUERADE", "Rules tagged kube-vm:nat:<tap> forward traffic and rewrite the source address."),
+        N("net", 690, 100, 120, 60, "Internet", "via host NIC")
       ],
-      edges: [E("a", "guest", "tap", "virtio-net"), E("b", "tap", "ipt", "forward"), E("c", "ipt", "net", "src = host")],
+      edges: [E("a", "guest", "tap", "virtio-net"), E("b", "tap", "ipt", "forward"), E("c", "ipt", "net", "SNAT")],
       steps: [
         S("Guest sends", "The guest sends to its gateway, the .1 address of its /30.", ["guest", "tap"], ["a"]),
         S("Host forwards", "The packet arrives on the TAP and IP forwarding passes it on.", ["tap", "ipt"], ["b"]),
@@ -559,13 +569,13 @@
         N("disk", 420, 190, 180, 60, "Disks", "flattened to full size"),
         N("file", 640, 110, 170, 60, "Checkpoint", "format v3")
       ],
-      edges: [E("a", "vm", "pause"), E("b", "pause", "state"), E("c", "pause", "ram"), E("d", "pause", "disk"), E("e", "state", "file"), E("f", "ram", "file"), E("g", "disk", "file"), E("r", "file", "vm", "restore", 120)],
+      edges: [E("a", "vm", "pause"), E("b", "pause", "state"), E("c", "pause", "ram"), E("d", "pause", "disk"), E("e", "state", "file"), E("f", "ram", "file"), E("g", "disk", "file")],
       steps: [
         S("Quiesce", "Every vCPU is paused and new disk and network I/O stops.", ["vm", "pause"], ["a"]),
         S("Capture state", "Registers, XSAVE, MSRs, interrupt controllers, timers and virtio queue positions are saved.", ["pause", "state"], ["b"]),
         S("Capture RAM and disks", "Guest memory and the full logical contents of every disk are written out.", ["pause", "ram", "disk"], ["c", "d"]),
         S("Write the checkpoint", "Everything is saved as format v3 files you can move to a compatible host.", ["state", "ram", "disk", "file"], ["e", "f", "g"]),
-        S("Restore", "Later, even after a daemon restart, the VM carries on exactly where it stopped. VMs using vsock cannot be checkpointed.", ["file", "vm"], ["r"], { good: ["vm"] })
+        S("Restore", "Later, even after a daemon restart, the VM carries on exactly where it stopped. VMs using vsock cannot be checkpointed.", ["file", "state", "ram", "disk", "pause", "vm"], ["-e", "-f", "-g", "-b", "-c", "-d", "-a"], { good: ["vm"] })
       ]
     },
 
@@ -604,7 +614,7 @@
         N("apply", 640, 50, 150, 56, "Network \u00B7 DNS", "hostname"),
         N("root", 640, 180, 150, 56, "Root \u00B7 entrypoint", "params")
       ],
-      edges: [E("a", "you", "daemon", "JSON"), E("b", "ginit", "daemon", "connect", -30), E("c", "daemon", "ginit", "document", -30), E("d", "ginit", "apply"), E("e", "ginit", "root")],
+      edges: [E("a", "you", "daemon"), E("b", "ginit", "daemon", "connect", -30), E("c", "daemon", "ginit", "document", -30), E("d", "ginit", "apply"), E("e", "ginit", "root")],
       steps: [
         S("You supply a config", "Pass a JSON file at start, or fill in the form in the web UI.", ["you", "daemon"], ["a"]),
         S("ginit connects", "Early in boot, ginit opens a vsock connection to the host, CID 2, on port 1026.", ["ginit", "daemon"], ["b"]),
@@ -625,7 +635,7 @@
         N("app", 660, 50, 130, 56, "Your software", "tpm2-tools \u2026"),
         N("state", 260, 50, 180, 56, "State file", "/var/lib/ginit/vtpm", "One JSON file in a 0700 directory, written atomically. Contains seeds: keep it secret. Not used with ginit.vtpm=ephemeral.")
       ],
-      edges: [E("a", "cmd", "ginit"), E("b", "ginit", "svc", "start"), E("c", "svc", "proxy", "new device"), E("d", "proxy", "dev"), E("e", "app", "dev", "commands"), E("f", "svc", "state", "save", 0, true)],
+      edges: [E("a", "cmd", "ginit"), E("b", "ginit", "svc", "start"), E("c", "svc", "proxy", "create"), E("d", "proxy", "dev"), E("e", "app", "dev", "commands"), E("f", "svc", "state", "save", 0, true)],
       steps: [
         S("Ask for a TPM", "Add ginit.vtpm=1 (persistent) or ginit.vtpm=ephemeral to the command line or guest config.", ["cmd", "ginit"], ["a"]),
         S("Start the service", "After mounting the root disk, kube-vm-init starts the vTPM service.", ["ginit", "svc"], ["b"]),
@@ -636,21 +646,21 @@
     },
 
     "pause-wake": {
-      title: "Idle pause, RAM to disk, and wake", w: 820, h: 260,
+      title: "Idle pause, RAM to disk, and wake", w: 820, h: 280,
       nodes: [
-        N("run", 10, 100, 150, 60, "Running", "busy"),
-        N("idle", 190, 100, 150, 60, "Idle", "<1% CPU \u00B7 no traffic"),
-        N("paused", 370, 100, 150, 60, "Paused", "RAM in memory"),
-        N("disk", 550, 100, 150, 60, "Paused to disk", "RAM freed"),
-        N("pkt", 640, 210, 170, 44, "Network frame", "held, not lost")
+        N("run", 10, 110, 150, 60, "Running", "busy"),
+        N("idle", 220, 110, 160, 60, "Idle", "<1% CPU \u00B7 no traffic"),
+        N("paused", 440, 110, 150, 60, "Paused", "activity timeout"),
+        N("disk", 650, 110, 160, 60, "Paused to disk", "disk timeout"),
+        N("pkt", 650, 10, 160, 50, "Network frame", "held, not lost")
       ],
-      edges: [E("a", "run", "idle", "sampled 1/s"), E("b", "idle", "paused", "activity timeout"), E("c", "paused", "disk", "disk timeout"), E("w1", "pkt", "paused", "", 20), E("w2", "pkt", "disk"), E("r", "disk", "run", "wake", -90)],
+      edges: [E("a", "run", "idle"), E("b", "idle", "paused"), E("c", "paused", "disk"), E("w", "pkt", "disk"), E("r", "disk", "run", "wake", -170)],
       steps: [
         S("Running", "The daemon samples every VM's CPU use and TAP/NAT counters once a second.", ["run"], []),
         S("Idle", "Under 1% of a core with no traffic, the VM shows as idle. Any activity resets the timer.", ["run", "idle"], ["a"]),
         S("Paused", "After the activity timeout, the vCPUs are paused. RAM stays in memory.", ["idle", "paused"], ["b"]),
         S("RAM to disk", "After the disk timeout, RAM is written to disk (encrypted by default) and freed.", ["paused", "disk"], ["c"]),
-        S("Wake on network", "An incoming frame wakes the VM. The frame is held and delivered once RAM is restored. vsock does not wake a VM.", ["pkt", "disk", "run"], ["w2", "r"], { good: ["run"] })
+        S("Wake on network", "An incoming frame wakes the VM. The frame is held and delivered once RAM is restored. vsock does not wake a VM.", ["pkt", "disk", "run"], ["w", "r"], { good: ["run"] })
       ]
     },
 

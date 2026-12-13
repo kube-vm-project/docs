@@ -23,7 +23,7 @@ const NAV = [
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const stripTags = (s) => s.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'");
-const slugify = (s) => stripTags(s).toLowerCase().trim().replace(/[^\p{L}\p{N}\s-]/gu, "").replace(/\s/g, "-");
+const slugify = (s) => stripTags(s).toLowerCase().trim().replace(/[^\p{L}\p{N}\s_-]/gu, "").replace(/\s/g, "-");
 
 const ICONS = {
   search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
@@ -194,7 +194,7 @@ writeFileSync(join(OUT, "index.html"), page({
 writeFileSync(join(OUT, "404.html"), page({
   title: "Page not found · kube-vm",
   description: "Page not found",
-  body: `<section class="hero"><h1>Page not found</h1><p class="lede">That page does not exist. It may have moved when the guides were rewritten.</p><div class="cta"><a class="btn primary" href="overview.html">Read the guides</a><button class="btn" data-open-search>Search</button></div></section>`,
+  body: `<main id="main"><section class="hero"><h1>Page not found</h1><p class="lede">That page does not exist. It may have moved when the guides were rewritten.</p><div class="cta"><a class="btn primary" href="overview.html">Read the guides</a><button class="btn" data-open-search>Search</button></div></section></main>`,
   active: "",
 }).replaceAll('href="assets/', 'href="/assets/').replaceAll('src="assets/', 'src="/assets/'));
 writeFileSync(join(OUT, "search-index.json"), JSON.stringify(index));

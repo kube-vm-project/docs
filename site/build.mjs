@@ -60,7 +60,7 @@ function renderMarkdown(src) {
       },
     },
   });
-  const pre = src.replace(/^<!--\s*diagram:\s*([\w-]+)\s*-->\s*$/gm, (_, name) => `<div class="kv-diagram" data-diagram="${name}"></div>`);
+  const pre = src.replace(/^<!--\s*diagram:\s*([\w-]+)\s*-->[ \t]*$/gm, (_, name) => `<div class="kv-diagram" data-diagram="${name}"></div>`);
   let html = marked.parse(pre);
   // Links between guides: foo.md#bar -> foo.html#bar
   html = html.replace(/href="([\w-]+)\.md(#[^"]*)?"/g, (_, page, hash = "") => `href="${page}.html${hash}"`);

@@ -221,7 +221,7 @@ a.card:hover { transform: translateY(-2px); border-color: var(--accent); box-sha
 .kvd-edge.on .kvd-arrow-use { fill: var(--accent-2); }
 
 /* Widgets (CoW, disk growth) */
-.kvw { padding: 16px 18px; }
+.kvw { padding: 0; }
 .kvw-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 8px 0; }
 .kvw label { font-weight: 600; font-size: .9rem; }
 .kvw select, .kvw input[type="range"] { font: inherit; }

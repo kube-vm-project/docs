@@ -223,6 +223,7 @@
 
   /* ---------- widget: copy-on-write ---------- */
   function buildCow(host) {
+    host.classList.add("kvw");
     var head = html("div", { class: "kvd-head" }, host);
     html("span", { class: "kvd-tag" }, head, "Try it");
     html("strong", null, head, "Copy-on-write: base disk and overlay");
@@ -298,6 +299,7 @@
 
   /* ---------- widget: growing a disk ---------- */
   function buildDiskGrow(host) {
+    host.classList.add("kvw");
     var head = html("div", { class: "kvd-head" }, host);
     html("span", { class: "kvd-tag" }, head, "Try it");
     html("strong", null, head, "Growing a VM's disk");
@@ -329,7 +331,7 @@
       "The VM has a 10 GiB disk. Choose a new size and press Grow.");
 
     var controls = html("div", { class: "kvd-controls" }, host);
-    var growB = html("button", { type: "button" }, controls, "Grow disk");
+    var growB = html("button", { type: "button", class: "primary" }, controls, "Grow disk");
     var restartB = html("button", { type: "button" }, controls, "Restart VM");
     var resetB = html("button", { type: "button" }, controls, "Reset");
 
@@ -398,8 +400,8 @@
         N("disks", 560, 330, 220, 56, "Disks", "/var/lib/kube-vm", "Base disks are shared and read-only; each VM writes to its own overlay."),
         N("kvm", 560, 40, 220, 56, "KVM", "/dev/kvm", "The Linux kernel's hypervisor. Runs guest code on the real CPU."),
         N("vm", 560, 150, 220, 90, "Guest VM", "vCPUs \u00B7 RAM \u00B7 virtio", "Each VM runs inside the daemon, with virtio disk, network, console and vsock devices."),
-        N("switch", 300, 210, 0, 0, "", "", "")
-      ].filter(function (n) { return n.w; }).concat([N("sw", 240, 210, 200, 56, "kube-vm-switch", "eBPF \u00B7 optional", "An optional layer-2 switch that puts VMs directly on your LAN.")]),
+        N("sw", 240, 210, 200, 56, "kube-vm-switch", "eBPF \u00B7 optional", "An optional layer-2 switch that puts VMs directly on your LAN.")
+      ],
       edges: [
         E("e1", "cli", "daemon", "unix socket"),
         E("e2", "web", "daemon", "HTTPS"),
